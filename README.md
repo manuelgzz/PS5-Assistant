@@ -8,8 +8,11 @@ Proyecto independiente, no oficial, exclusivamente de lectura.
 C portable de temporización con pruebas. El ELF del núcleo es un ejecutable de
 pruebas para Linux, **no** un payload ejecutable en PS5. La prueba MQTT de host
 recibió PUBACK en un broker real, y se confirmaron las respuestas de la API
-ProsperoMgr en una PS5 con firmware 14.42. El puente completo todavía requiere
-validación de extremo a extremo. No sustituye ProsperoMgr.
+ProsperoMgr en una PS5 con firmware 14.42. La integración externa de extremo a
+extremo con Home Assistant fue validada en una prueba reportada en consola:
+descubrimiento, actualización automática, pérdida de disponibilidad al apagar
+la PS5 y recuperación al encenderla y volver a iniciar ProsperoMgr. No sustituye
+ProsperoMgr. No se ha validado ejecución nativa, reposo ni rendimiento de juego.
 
 ## Arquitectura inicial
 

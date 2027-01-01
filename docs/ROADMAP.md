@@ -12,8 +12,10 @@
 - [x] Binario Linux de prueba MQTT con CONNECT, QoS 1 y PUBACK; broker simulado.
 - [x] Confirmar respuestas reales de los tres endpoints en PS5 con firmware 14.42.
 - [x] Prueba host de publicación real a MQTT con PUBACK (resultado reportado).
-- [ ] Validar el puente completo con MQTT Discovery y las lecturas de la consola.
-- [ ] Validar el comportamiento al apagar la PS5, entrar en reposo o cerrar ProsperoMgr.
+- [x] Validar el puente completo con MQTT Discovery y actualización automática de lecturas en Home Assistant (prueba reportada en firmware 14.42).
+- [x] Confirmar indisponibilidad de sensores al apagar la PS5 y recuperación al encenderla y volver a iniciar ProsperoMgr (prueba reportada).
+- [ ] Validar entrada y salida de reposo; probar cierre aislado de ProsperoMgr.
+- [ ] Medir latencia de detección, estabilidad prolongada y rendimiento.
 
 ## Fase 2 — arquitectura nativa
 
