@@ -8,6 +8,7 @@
 - [x] Disponibilidad por fuente, por métrica y por puente.
 - [x] Planificador C con temporización independiente y sin ráfagas de recuperación.
 - [x] Pruebas locales de lógica y HTTP simulado.
+- [x] Binario Linux de prueba MQTT con CONNECT, QoS 1 y PUBACK; broker simulado.
 - [ ] Validar la instalación de ProsperoMgr del usuario.
 - [ ] Prueba de publicación real a Mosquitto con credenciales de acceso limitadas.
 - [ ] Validar el comportamiento al apagar la PS5, entrar en reposo o cerrar ProsperoMgr.

@@ -76,6 +76,26 @@ El resultado es un ejecutable ELF del host Linux. Simula el plan de consultas
 y marca todas las lecturas no disponibles. No hay acceso a hardware de PS5.
 **No se debe cargar en la consola.**
 
+## Prueba mínima MQTT compilada (Linux x86-64)
+
+El ejecutable de prueba verifica una conexión MQTT 3.1.1 y una publicación
+QoS 1 confirmada por el broker. Es independiente de ProsperoMgr y termina
+después de recibir el PUBACK; no escribe en disco ni se suscribe a comandos.
+
+    make
+    export PS5A_MQTT_HOST=IP_DEL_BROKER
+    export PS5A_MQTT_PORT=1883
+    export PS5A_DEVICE_ID=host_test
+    ./build/ps5-assistant-mqtt-smoke-linux.elf
+
+Usar solo con el broker propio en una red de confianza. Las variables
+PS5A_MQTT_USER y PS5A_MQTT_PASSWORD son opcionales; esta prueba no soporta
+TLS, por lo que, si se requiere cifrado, usar el puente Python. El tópico
+de prueba es ps5_assistant/host_test/smoke_test, sin retain. Este ejecutable
+**no es un binario PS5**: permite aislar la comunicación MQTT antes de
+cualquier prueba nativa. Los tests usan un broker simulado de loopback,
+no una PS5 ni el broker real.
+
 ## Validación local
 
     make test
