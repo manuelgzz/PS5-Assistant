@@ -4,10 +4,12 @@ Monitorización MQTT de una PlayStation 5 para Home Assistant, inspirada en la
 telemetría ya expuesta por [ProsperoMgr](https://github.com/notmaj0r/ProsperoMgr).
 Proyecto independiente, no oficial, exclusivamente de lectura.
 
-**Estado: 0.1.0-dev.** Hay un puente de telemetría externo (Python) y un núcleo
+**Estado: 0.1.2-dev.** Hay un puente de telemetría externo (Python) y un núcleo
 C portable de temporización con pruebas. El ELF del núcleo es un ejecutable de
-pruebas para Linux, **no** un payload ejecutable en PS5. No se han probado el
-broker MQTT real ni la consola. No sustituye ProsperoMgr.
+pruebas para Linux, **no** un payload ejecutable en PS5. La prueba MQTT de host
+recibió PUBACK en un broker real, y se confirmaron las respuestas de la API
+ProsperoMgr en una PS5 con firmware 14.42. El puente completo todavía requiere
+validación de extremo a extremo. No sustituye ProsperoMgr.
 
 ## Arquitectura inicial
 
@@ -24,14 +26,18 @@ cadencia de los tres grupos sin ciclos de espera activa ni consultas de sistema.
 
 | Grupo | Datos expuestos | Intervalo inicial |
 |---|---|---|
-| Sistema | Modelo, firmware, SDK, RAM total/libre/usada, número de volúmenes, capacidad libre/total del volumen seleccionado | 30 s |
-| Térmico | Temperatura CPU, SoC, M.2; solo si válida | 30 s |
-| Hardware | Carga CPU y frecuencias GPU, memoria y fabric; solo si presentes | 60 s |
+| Sistema | Plataforma, modelo, firmware, SDK, RAM si es válida, montajes, almacenamiento interno y USB 0 por separado | 30 s |
+| Térmico | Temperaturas CPU, SoC, M.2, máxima y porcentaje del ventilador | 30 s |
+| Hardware | Frecuencias CPU y sus ocho núcleos, GPU, memoria y fabric; carga CPU si es válida | 60 s |
 
 El estado API accesible es un indicador de conectividad, **no** un sensor
 fiable de encendido de la consola. Si el servicio deja de responder, los
 sensores de ese grupo quedan no disponibles y no se inventa un valor cero.
 La disponibilidad del puente MQTT es independiente.
+
+En la muestra reportada de firmware 14.42, RAM y carga de CPU devolvieron
+indicadores no disponibles. El puente no publica estos indicadores como valores
+medidos. Las frecuencias de GPU y CPU no se confunden con su utilización.
 
 No se exponen información de perfiles, identificadores personales ni nombres
 de usuario. No se implementan comandos de control remoto ni acceso a memoria
@@ -49,8 +55,9 @@ privilegiada, juego activo, registros o manipulación de la consola.
 
 3. Editar .env con la URL e IP del broker propios. No publicar ese archivo.
    Configurar TLS si el broker lo admite. MQTT sin TLS no cifra credenciales.
-   Para almacenamiento, indicar una ruta exacta de volumen, de lo contrario
-   los sensores de capacidad permanecen no disponibles.
+   El almacenamiento interno y USB 0 se detectan por tipo de volumen. La
+   ruta exacta es opcional para los sensores adicionales de volumen seleccionado.
+   No se suman /data y /user, porque pueden representar el mismo almacenamiento.
 4. Iniciar desde el directorio del proyecto:
 
        set -a

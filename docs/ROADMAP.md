@@ -8,9 +8,11 @@
 - [x] Disponibilidad por fuente, por métrica y por puente.
 - [x] Planificador C con temporización independiente y sin ráfagas de recuperación.
 - [x] Pruebas locales de lógica y HTTP simulado.
+- [x] Pruebas con esquema de datos 14.42 y valores faltantes, almacenamiento separado y desconexión de USB.
 - [x] Binario Linux de prueba MQTT con CONNECT, QoS 1 y PUBACK; broker simulado.
-- [ ] Validar la instalación de ProsperoMgr del usuario.
-- [ ] Prueba de publicación real a Mosquitto con credenciales de acceso limitadas.
+- [x] Confirmar respuestas reales de los tres endpoints en PS5 con firmware 14.42.
+- [x] Prueba host de publicación real a MQTT con PUBACK (resultado reportado).
+- [ ] Validar el puente completo con MQTT Discovery y las lecturas de la consola.
 - [ ] Validar el comportamiento al apagar la PS5, entrar en reposo o cerrar ProsperoMgr.
 
 ## Fase 2 — arquitectura nativa
