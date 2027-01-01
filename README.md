@@ -4,7 +4,9 @@ Monitorización MQTT de una PlayStation 5 para Home Assistant, inspirada en la
 telemetría ya expuesta por [ProsperoMgr](https://github.com/notmaj0r/ProsperoMgr).
 Proyecto independiente, no oficial, exclusivamente de lectura.
 
-**Estado: 0.1.2-dev.** Hay un puente de telemetría externo (Python) y un núcleo
+**Estado: EN PAUSA — 0.1.2-dev (2027-01-01).** Consulta el [estado de cierre](docs/STATUS.md) para conocer los resultados, las limitaciones y los puntos de reanudación.
+
+ Hay un puente de telemetría externo (Python) y un núcleo
 C portable de temporización con pruebas. El ELF del núcleo es un ejecutable de
 pruebas para Linux, **no** un payload ejecutable en PS5. La prueba MQTT de host
 recibió PUBACK en un broker real, y se confirmaron las respuestas de la API

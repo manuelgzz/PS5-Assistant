@@ -1,5 +1,7 @@
 # Roadmap
 
+**Proyecto en pausa desde el 1 de enero de 2027.** Las tareas pendientes se conservan para una eventual reanudación. Ver [estado de cierre](STATUS.md).
+
 ## Fase 1 — contrato de datos y núcleo portable
 
 - [x] Analizar la interfaz de telemetría de ProsperoMgr.
