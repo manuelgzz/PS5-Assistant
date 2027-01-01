@@ -1,5 +1,7 @@
 # Roadmap
 
+**Proyecto en pausa desde el 1 de enero de 2027.** Las tareas pendientes se conservan para una eventual reanudación. Ver [estado de cierre](STATUS.md).
+
 ## Fase 1 — contrato de datos y núcleo portable
 
 - [x] Analizar la interfaz de telemetría de ProsperoMgr.
@@ -8,9 +10,14 @@
 - [x] Disponibilidad por fuente, por métrica y por puente.
 - [x] Planificador C con temporización independiente y sin ráfagas de recuperación.
 - [x] Pruebas locales de lógica y HTTP simulado.
-- [ ] Validar la instalación de ProsperoMgr del usuario.
-- [ ] Prueba de publicación real a Mosquitto con credenciales de acceso limitadas.
-- [ ] Validar el comportamiento al apagar la PS5, entrar en reposo o cerrar ProsperoMgr.
+- [x] Pruebas con esquema de datos 14.42 y valores faltantes, almacenamiento separado y desconexión de USB.
+- [x] Binario Linux de prueba MQTT con CONNECT, QoS 1 y PUBACK; broker simulado.
+- [x] Confirmar respuestas reales de los tres endpoints en PS5 con firmware 14.42.
+- [x] Prueba host de publicación real a MQTT con PUBACK (resultado reportado).
+- [x] Validar el puente completo con MQTT Discovery y actualización automática de lecturas en Home Assistant (prueba reportada en firmware 14.42).
+- [x] Confirmar indisponibilidad de sensores al apagar la PS5 y recuperación al encenderla y volver a iniciar ProsperoMgr (prueba reportada).
+- [ ] Validar entrada y salida de reposo; probar cierre aislado de ProsperoMgr.
+- [ ] Medir latencia de detección, estabilidad prolongada y rendimiento.
 
 ## Fase 2 — arquitectura nativa
 

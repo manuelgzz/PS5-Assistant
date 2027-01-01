@@ -25,6 +25,53 @@ class TestNormalize(unittest.TestCase):
         self.assertNotIn("ram_free_mib", normalize("system", {"ram_total": 10,"ram_free": 20}))
         self.assertEqual(normalize("hardware", {"load_percent": True, "gpu_mhz": float("nan")}), {})
 
+    def test_14_42_contract_synthetic(self):
+        # Representative fixture matching the reported API schema; not a
+        # capture of any user's console or private data.
+        data = {"platform": "PlayStation 5", "firmware": "14.42",
+                "sdk_version": "14.42", "model": "PS5 (Prospero)",
+                "ram_total": 0, "ram_free": 0,
+                "storage": [
+                    {"kind": "internal", "path": "/data", "total": 640*2**30, "free": 160*2**30},
+                    {"kind": "user", "path": "/user", "total": 640*2**30, "free": 160*2**30},
+                    {"kind": "usb", "index": 0, "path": "/mnt/usb0", "total": 400*2**30, "free": 300*2**30},
+                ]}
+        system = normalize("system", data)
+        self.assertEqual(system["firmware"], "14.42")
+        self.assertEqual(system["internal_total_gib"], 640)
+        self.assertEqual(system["internal_used_pct"], 75)
+        self.assertEqual(system["usb0_total_gib"], 400)
+        self.assertEqual(system["usb0_used_pct"], 25)
+        self.assertEqual(system["storage_count"], 3)
+        self.assertNotIn("ram_total_mib", system)
+        self.assertNotIn("ram_free_mib", system)
+        self.assertNotIn("storage_total_gib", system)
+        self.assertEqual(normalize("system", data, "/user")["storage_total_gib"], 640)
+        thermal = normalize("thermal", {"ok": True, "cpu_c": 38, "soc_c": 37, "m2_c": 36,
+                                        "hottest_c": 38, "fan_duty_percent": 10,
+                                        "threshold_c": 0, "fan_duty_raw": 100})
+        self.assertEqual(thermal["fan_duty_percent"], 10)
+        self.assertEqual(thermal["hottest_c"], 38)
+        self.assertNotIn("fan_duty_raw", thermal)
+        self.assertNotIn("threshold_c", thermal)
+        hw = normalize("hardware", {"cpu_mhz": 800, "core_mhz":[3000]*4+[800]*4,
+                                     "gpu_mhz": 450, "memory_mhz": 225,
+                                     "fabric_mhz": 250, "load_percent": -1,
+                                     "cpu_load_percent": [], "ram_total_mb": -1, "ram_used_mb": -1})
+        self.assertEqual(hw["core_0_mhz"], 3000)
+        self.assertEqual(hw["core_7_mhz"], 800)
+        self.assertNotIn("cpu_load_pct", hw)
+        self.assertNotIn("ram_total_mb", hw)
+
+    def test_unplug_and_invalid_readings(self):
+        self.assertNotIn("usb0_free_gib", normalize("system", {"storage": []}))
+        self.assertNotIn("internal_total_gib", normalize("system", {"storage": [
+            {"kind":"internal", "total": 0, "free":0}]}))
+        self.assertEqual(normalize("hardware", {"core_mhz":[-1,0,1200,None]}), {"core_2_mhz":1200})
+        self.assertEqual(normalize("thermal", {"ok":True,"fan_duty_percent":101}), {})
+        self.assertEqual(normalize("thermal", {"ok":True,"fan_duty_percent":0}),
+                         {"fan_duty_percent":0})
+
 class TestMQTT(unittest.TestCase):
     def setUp(self):
         self.messages = []
@@ -56,6 +103,17 @@ class TestMQTT(unittest.TestCase):
         self.messages.clear()
         self.ha.record("thermal", {})
         self.assertIn(("ps5_assistant/test/valid/cpu_c", "offline"), self.messages)
+
+    def test_usb_disconnect_and_missing_cpu_load(self):
+        self.ha.discover()
+        self.ha.record("system", {"usb0_free_gib":100})
+        self.ha.record("hardware", {"cpu_load_pct":0})
+        self.messages.clear()
+        self.ha.record("system", {"internal_free_gib":100})
+        self.ha.record("hardware", normalize("hardware", {"load_percent":-1}))
+        self.assertIn(("ps5_assistant/test/valid/usb0_free_gib","offline"), self.messages)
+        self.assertIn(("ps5_assistant/test/valid/cpu_load_pct","offline"), self.messages)
+        self.assertNotIn(("ps5_assistant/test/state/cpu_load_pct","-1"), self.messages)
 
     def test_reconnect(self):
         self.ha.discover()

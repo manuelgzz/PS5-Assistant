@@ -12,7 +12,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
-VERSION = "0.1.0-dev"
+VERSION = "0.1.2-dev"
 ENDPOINTS = {
     "system": "/api/system/info",
     "thermal": "/api/thermal",
@@ -29,18 +29,29 @@ class Metric:
     icon: str = ""
 
 METRICS = (
+    Metric("platform", "Plataforma", "system"),
     Metric("firmware", "Firmware", "system", icon="mdi:chip"),
     Metric("model", "Modelo", "system"),
     Metric("sdk_version", "Versión SDK", "system"),
     Metric("ram_total_mib", "RAM total", "system", "MiB", "data_size"),
     Metric("ram_free_mib", "RAM libre", "system", "MiB", "data_size"),
     Metric("ram_used_pct", "RAM utilizada", "system", "%"),
-    Metric("storage_count", "Volúmenes detectados", "system"),
+    Metric("storage_count", "Montajes detectados", "system"),
     Metric("storage_total_gib", "Almacenamiento total", "system", "GiB", "data_size"),
     Metric("storage_free_gib", "Almacenamiento libre", "system", "GiB", "data_size"),
+    Metric("internal_total_gib", "Almacenamiento interno total", "system", "GiB", "data_size"),
+    Metric("internal_free_gib", "Almacenamiento interno libre", "system", "GiB", "data_size"),
+    Metric("internal_used_pct", "Almacenamiento interno utilizado", "system", "%"),
+    Metric("usb0_total_gib", "USB 0 total", "system", "GiB", "data_size"),
+    Metric("usb0_free_gib", "USB 0 libre", "system", "GiB", "data_size"),
+    Metric("usb0_used_pct", "USB 0 utilizado", "system", "%"),
     Metric("cpu_c", "Temperatura CPU", "thermal", "°C", "temperature"),
     Metric("soc_c", "Temperatura SoC", "thermal", "°C", "temperature"),
     Metric("m2_c", "Temperatura M.2", "thermal", "°C", "temperature"),
+    Metric("hottest_c", "Temperatura máxima", "thermal", "°C", "temperature"),
+    Metric("fan_duty_percent", "Ventilador", "thermal", "%", icon="mdi:fan"),
+    Metric("cpu_mhz", "Frecuencia CPU reportada", "hardware", "MHz", "frequency"),
+    *(Metric(f"core_{i}_mhz", f"Frecuencia núcleo {i}", "hardware", "MHz", "frequency") for i in range(8)),
     Metric("cpu_load_pct", "Carga CPU", "hardware", "%"),
     Metric("gpu_mhz", "Frecuencia GPU", "hardware", "MHz", "frequency"),
     Metric("memory_mhz", "Frecuencia memoria", "hardware", "MHz", "frequency"),
@@ -59,10 +70,22 @@ def number(value: Any, minimum: float = 0, maximum: float | None = None):
 def safe_text(value: Any):
     return value.strip()[:120] if isinstance(value, str) and value.strip() else None
 
+def volume_metrics(volume: dict, prefix: str, include_used: bool = True) -> dict[str, Any]:
+    total = number(volume.get("total"), 1)
+    if total is None:
+        return {}
+    free = number(volume.get("free"), 0, total)
+    values = {prefix + "_total_gib": round(total / 2**30, 2)}
+    if free is not None:
+        values[prefix + "_free_gib"] = round(free / 2**30, 2)
+        if include_used:
+            values[prefix + "_used_pct"] = round((total-free) * 100 / total, 1)
+    return values
+
 def normalize(group: str, body: dict, storage_path: str = "") -> dict[str, Any]:
     result: dict[str, Any] = {}
     if group == "system":
-        for key in ("firmware", "model", "sdk_version"):
+        for key in ("platform", "firmware", "model", "sdk_version"):
             result[key] = safe_text(body.get(key))
         total = number(body.get("ram_total"), 1)
         free = number(body.get("ram_free"), 0, total) if total is not None else None
@@ -74,24 +97,34 @@ def normalize(group: str, body: dict, storage_path: str = "") -> dict[str, Any]:
         volumes = body.get("storage")
         if isinstance(volumes, list):
             result["storage_count"] = len(volumes)
-            # The same filesystem may appear under several mount points.
-            # Select an explicit path; do not add capacities across volumes.
-            matches = [v for v in volumes if isinstance(v, dict)
-                       and storage_path and v.get("path") == storage_path]
+            # Distinct mount paths can report the same filesystem.
+            # Prefer the internal volume and never sum it with user storage.
+            usable = [v for v in volumes if isinstance(v, dict)]
+            internal = [v for v in usable if v.get("kind") == "internal"]
+            if not internal:
+                internal = [v for v in usable if v.get("kind") == "user"]
+            if len(internal) == 1:
+                result.update(volume_metrics(internal[0], "internal"))
+            usb0 = [v for v in usable if v.get("kind") == "usb"
+                    and type(v.get("index")) is int and v["index"] == 0]
+            if len(usb0) == 1:
+                result.update(volume_metrics(usb0[0], "usb0"))
+            # Preserve the optional exact-path sensors from earlier versions.
+            matches = [v for v in usable if storage_path and v.get("path") == storage_path]
             if len(matches) == 1:
-                total = number(matches[0].get("total"), 1)
-                free = number(matches[0].get("free"), 0, total) if total is not None else None
-                if total is not None:
-                    result["storage_total_gib"] = round(total / 2**30, 2)
-                if free is not None:
-                    result["storage_free_gib"] = round(free / 2**30, 2)
+                result.update(volume_metrics(matches[0], "storage", include_used=False))
     elif group == "thermal" and body.get("ok") is True:
-        for key in ("cpu_c", "soc_c", "m2_c"):
+        for key in ("cpu_c", "soc_c", "m2_c", "hottest_c"):
             result[key] = number(body.get(key), 1, 120)
+        result["fan_duty_percent"] = number(body.get("fan_duty_percent"), 0, 100)
     elif group == "hardware":
         result["cpu_load_pct"] = number(body.get("load_percent"), 0, 100)
-        for key in ("gpu_mhz", "memory_mhz", "fabric_mhz"):
+        for key in ("cpu_mhz", "gpu_mhz", "memory_mhz", "fabric_mhz"):
             result[key] = number(body.get(key), 1, 20000)
+        cores = body.get("core_mhz")
+        if isinstance(cores, list):
+            for i, value in enumerate(cores[:8]):
+                result[f"core_{i}_mhz"] = number(value, 1, 20000)
     return {k: v for k, v in result.items() if v is not None}
 
 class NoRedirect(HTTPRedirectHandler):
